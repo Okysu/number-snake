@@ -15,10 +15,43 @@ export interface GridCell {
 
 export type LevelDifficulty = 'easy' | 'normal' | 'hard';
 
+export interface LevelProfileTuning {
+  pathAttemptsDelta?: number;
+  presetAttemptsDelta?: number;
+  revealRatioShift?: [number, number];
+  targetTurnDensityShift?: number;
+  turnRevealRatioMultiplier?: number;
+  minTurnAnchorGapShift?: number;
+  regionWeightShift?: number;
+  turnPriorityWeightMultiplier?: number;
+  runPenaltyWeightMultiplier?: number;
+  straightBandPenaltyWeightMultiplier?: number;
+  solverPenaltyWeightMultiplier?: number;
+  targetForcedRatioShift?: number;
+  obviousSegmentThresholdShift?: number;
+  targetGapOffset?: number;
+}
+
+export interface LevelProfile {
+  id: string;
+  packId: 'tutorial' | 'abyss' | 'void';
+  levelIndex: number;
+  difficulty: LevelDifficulty;
+  size: number;
+  intensity: number;
+  label: string;
+  tags: string[];
+  tuning: LevelProfileTuning;
+}
+
 export interface LevelSeed {
   seed: string;
   difficulty: LevelDifficulty;
-  gridSize: number; // 5, 6, 7, or 8
+  gridSize: number; // 4 ~ 9
+  profileId?: string;
+  packId?: LevelProfile['packId'];
+  levelIndex?: number;
+  intensity?: number;
 }
 
 export interface GameState {
@@ -47,6 +80,7 @@ export interface LevelRecord {
   stars: number;
   bestTime: number;
   cleared: boolean;
+  gridSize?: number;
 }
 
 export interface DailyRecord {
@@ -65,4 +99,5 @@ export interface Settings {
   sound: boolean;
   vibration: boolean;
   theme: 'dark' | 'light';
+  customSize: number | null;
 }
