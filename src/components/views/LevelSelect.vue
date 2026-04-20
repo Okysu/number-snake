@@ -55,7 +55,9 @@ const isLevelUnlocked = (packId: string, idx: number) => {
   const packIdx = packs.findIndex(p => p.id === packId);
   if (packIdx > 0) {
     const prevPack = packs[packIdx - 1];
-    return getLevelStatus(prevPack.id, prevPack.count).cleared;
+    if (prevPack) {
+      return getLevelStatus(prevPack.id, prevPack.count).cleared;
+    }
   }
   
   return false;

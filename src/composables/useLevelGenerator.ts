@@ -28,7 +28,7 @@ export function useLevelGenerator() {
     // 根据种子和难度决定网格尺寸
     let size = 5;
     const match = seedStr.match(/^(tutorial|abyss|void)-(\d+)$/);
-    if (match) {
+    if (match && match[1] && match[2]) {
         const pack = match[1];
         const idx = parseInt(match[2], 10);
         if (pack === 'tutorial') {
@@ -117,7 +117,7 @@ export function useLevelGenerator() {
 
     // 根据难度决定预设检查点比例
     let ratio = 0.3;
-    if (match) {
+    if (match && match[1] && match[2]) {
         const pack = match[1];
         const idx = parseInt(match[2], 10);
         if (pack === 'tutorial') {
