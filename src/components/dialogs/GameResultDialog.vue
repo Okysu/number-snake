@@ -1,42 +1,57 @@
 <script setup lang="ts">
-import { inject, onMounted } from 'vue';
-import type { Ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { Star } from 'lucide-vue-next';
 import { useStorage } from '../../composables/useStorage';
+import { calculateStars } from '../../utils/starCalc';
 
 const props = defineProps<{
   timeMs: number
+  gridSize: number
+  seedKey: string
+  mode: string
 }>();
 
 const emit = defineEmits(['restart', 'back']);
 
-const seedParam = inject('seedParam') as Ref<string>;
-const selectedMode = inject('selectedMode') as Ref<string>;
+const { profile, levelRecords, syncTotalStars } = useStorage();
 
-const { profile, levelRecords } = useStorage();
+const earnedStars = computed(() => calculateStars(props.gridSize, props.timeMs));
 
 onMounted(() => {
-  // Update overall stats
-  profile.value.totalStars += 3;
+  const stars = earnedStars.value;
+
   profile.value.totalTime += Math.floor(props.timeMs / 1000);
 
-  // If this is a pack level, mark it as cleared to unlock the next level
-  if (selectedMode.value === 'pack' && seedParam.value) {
-     const previousRecord = levelRecords.value[seedParam.value];
-     if (!previousRecord || !previousRecord.cleared) {
-        levelRecords.value[seedParam.value] = {
-           cleared: true,
-           stars: 3,
-           bestTime: props.timeMs
-        };
-     } else if (props.timeMs < previousRecord.bestTime) {
+  if (props.mode === 'pack' && props.seedKey) {
+    const key = props.seedKey;
+    const previousRecord = levelRecords.value[key];
+    const isNewBest = !previousRecord || props.timeMs < previousRecord.bestTime;
+
+    if (!previousRecord || !previousRecord.cleared) {
+      levelRecords.value[key] = {
+        cleared: true,
+        stars,
+        bestTime: props.timeMs,
+        gridSize: props.gridSize,
+      };
+    } else {
+      if (stars > previousRecord.stars) {
+        previousRecord.stars = stars;
+      }
+      if (isNewBest) {
         previousRecord.bestTime = props.timeMs;
-     }
+      }
+      if (!previousRecord.gridSize) {
+        previousRecord.gridSize = props.gridSize;
+      }
+    }
+
+    syncTotalStars();
   }
 });
 
 const onContinue = () => {
-  emit('back'); // Or restart depending on flow! Let's go back to menu by default
+  emit('back');
 };
 
 </script>
@@ -58,9 +73,12 @@ const onContinue = () => {
         <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800">
           <p class="text-xs text-zinc-500 mb-1">获得星级</p>
           <div class="flex justify-center gap-1 text-emerald-400 mt-1">
-            <Star :size="16" class="fill-emerald-400" />
-            <Star :size="16" class="fill-emerald-400" />
-            <Star :size="16" class="fill-emerald-400" />
+            <Star
+              v-for="i in 3"
+              :key="i"
+              :size="16"
+              :class="i <= earnedStars ? 'fill-emerald-400' : 'text-zinc-700'"
+            />
           </div>
         </div>
       </div>

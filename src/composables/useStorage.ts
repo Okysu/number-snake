@@ -1,5 +1,6 @@
 import { useLocalStorage } from '@vueuse/core';
 import type { UserProfile, LevelRecord, DailyRecord, ItemInventory, Settings } from '../types/game';
+import { computeTotalStars } from '../utils/starCalc';
 
 export function useStorage() {
   const profile = useLocalStorage<UserProfile>('number-snake-profile', {
@@ -23,6 +24,7 @@ export function useStorage() {
     sound: true,
     vibration: true,
     theme: 'dark',
+    customSize: null,
   });
 
   const achievements = useLocalStorage<string[]>('number-snake-achievements', []);
@@ -49,6 +51,10 @@ export function useStorage() {
     }
   };
 
+  const syncTotalStars = () => {
+    profile.value.totalStars = computeTotalStars(levelRecords.value);
+  };
+
   return {
     profile,
     levelRecords,
@@ -57,5 +63,6 @@ export function useStorage() {
     settings,
     achievements,
     checkLogin,
+    syncTotalStars,
   };
 }
