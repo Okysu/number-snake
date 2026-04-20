@@ -12,8 +12,8 @@ export function useGameLogic() {
   // 必须在组件 setup 中调用
   const { inventory } = useStorage();
 
-  const initGame = (seed: string, difficulty: LevelDifficulty) => {
-    const generated = generateLevel(seed, difficulty);
+  const initGame = (seed: string, difficulty: LevelDifficulty, sizeOverride?: number | null) => {
+    const generated = generateLevel(seed, difficulty, sizeOverride);
     solutionPath.value = generated.fullPath;
 
     gameState.value = {
