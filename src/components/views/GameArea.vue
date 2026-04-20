@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { inject, onMounted, ref, onUnmounted } from 'vue';
+import { useFullscreen } from '@vueuse/core';
 import type { Ref } from 'vue';
 import type { ViewState } from '../../App.vue';
-import { ChevronLeft, HelpCircle } from 'lucide-vue-next';
+import { ChevronLeft, HelpCircle, Maximize, Minimize } from 'lucide-vue-next';
 import GameBoard from '../game/GameBoard.vue';
 import ItemBar from '../ui/ItemBar.vue';
 import GameResultDialog from '../dialogs/GameResultDialog.vue';
@@ -23,6 +24,7 @@ const {
 
 const mainContainer = ref<HTMLElement | null>(null);
 const showHelp = ref(false);
+const { isFullscreen, toggle } = useFullscreen();
 
 const timeMs = ref(0);
 let timer: any = null;
@@ -68,12 +70,21 @@ const getSeedShort = () => {
     
     <!-- 顶栏 -->
     <div class="flex items-center justify-between p-6 z-20">
-      <button 
-        @click="goBack"
-        class="p-2 -ml-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-full transition-colors active:scale-95"
-      >
-        <ChevronLeft :size="24" />
-      </button>
+      <div class="flex items-center gap-2">
+        <button 
+          @click="goBack"
+          class="p-2 -ml-2 text-zinc-400 hover:text-amber-400 hover:bg-zinc-800 rounded-full transition-colors active:scale-95"
+        >
+          <ChevronLeft :size="24" />
+        </button>
+        <button 
+          @click="toggle"
+          class="p-2 text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800 rounded-full transition-colors active:scale-95"
+        >
+          <component :is="isFullscreen ? Minimize : Maximize" :size="20" />
+        </button>
+      </div>
+
       <div v-if="gameState" class="text-zinc-500 font-mono text-sm tracking-widest uppercase">
         {{ gameState.gridSize }}x{{ gameState.gridSize }} SEED:{{ getSeedShort() }}
       </div>

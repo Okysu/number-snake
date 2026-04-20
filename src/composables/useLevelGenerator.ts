@@ -139,8 +139,47 @@ export function useLevelGenerator() {
     presetIndices.add(0);
     presetIndices.add(totalCells - 1);
 
-    while (presetIndices.size < presetCount) {
-      presetIndices.add(Math.floor(random() * (totalCells - 2)) + 1);
+    let logicDifficulty: 'easy'|'normal'|'hard' = difficulty;
+    if (match && match[1]) {
+        if (match[1] === 'tutorial') logicDifficulty = 'easy';
+        else if (match[1] === 'abyss') logicDifficulty = 'normal';
+        else if (match[1] === 'void') logicDifficulty = 'hard';
+    }
+
+    if (logicDifficulty === 'easy') {
+        // 均匀面包屑：完美平滑的指引体验
+        const interval = Math.max(2, Math.floor(totalCells / presetCount));
+        for (let i = interval; i < totalCells - 1; i += interval) {
+            presetIndices.add(i);
+        }
+    } else if (logicDifficulty === 'normal') {
+        // 标准挑战：采用适中密度与小型聚簇断层，而非之前的纯随机
+        const targetCount = Math.floor(totalCells * (0.30 + random() * 0.15));
+        let currentIdx = Math.floor(random() * 4) + 2; 
+        while (presetIndices.size < targetCount && currentIdx < totalCells - 2) {
+            const clusterSize = Math.floor(random() * 3) + 2; // 2~4 个连续数字
+            for (let i = 0; i < clusterSize; i++) {
+                if (currentIdx + i < totalCells - 1) presetIndices.add(currentIdx + i);
+            }
+            // 中等跨度的断层
+            currentIdx += clusterSize + Math.floor(random() * 6) + 6; 
+        }
+    } else {
+        // 极境模式 (Hard)：超高密度大型聚簇加上绝望级大断层
+        const targetCount = Math.floor(totalCells * (0.35 + random() * 0.15));
+        
+        let currentIdx = Math.floor(random() * 6) + 3; // 首部稍微跳过一点
+        while (presetIndices.size < targetCount && currentIdx < totalCells - 3) {
+            // 每簇 3~6 个相连数字
+            const clusterSize = Math.floor(random() * 4) + 3; 
+            for (let i = 0; i < clusterSize; i++) {
+                if (currentIdx + i < totalCells - 1) {
+                    presetIndices.add(currentIdx + i);
+                }
+            }
+            // 产生至少跨越 10~18 步的历史大断层，彻底遮掩拓扑链接意图
+            currentIdx += clusterSize + Math.floor(random() * 9) + 10; 
+        }
     }
 
     presetIndices.forEach(idx => {

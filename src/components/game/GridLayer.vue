@@ -11,16 +11,19 @@ const getCellClass = (r: number, c: number) => {
   const inPath = cell.isActive;
   const isHead = inPath && cell.currentNumber === currentNumber.value;
   const isCheckpoint = cell.isPreset;
+  const isHint = gameState.value.hintCells?.some(p => p.r === r && p.c === c);
   
   let bgClass = "bg-zinc-900 border border-zinc-800";
 
   if (inPath) {
     bgClass = isHead ? "bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.5)] border-emerald-400" : "bg-emerald-900/40 border-emerald-700/50";
+  } else if (isHint) {
+    bgClass = "bg-amber-500/20 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.3)] animate-pulse z-20";
   } else if (isCheckpoint) {
     bgClass = "bg-zinc-800 border-zinc-700 hover:bg-zinc-800/80";
   }
 
-  return `${bgClass} ${isHead ? 'scale-110 z-30' : 'scale-100'}`;
+  return `${bgClass} ${isHead || isHint ? 'scale-110 z-30' : 'scale-100'}`;
 };
 
 const getTextClass = (r: number, c: number) => {
@@ -30,10 +33,13 @@ const getTextClass = (r: number, c: number) => {
   const inPath = cell.isActive;
   const isHead = inPath && cell.currentNumber === currentNumber.value;
   const isCheckpoint = cell.isPreset;
+  const isHint = gameState.value.hintCells?.some(p => p.r === r && p.c === c);
   const isStart = isCheckpoint && cell.presetNumber === 1;
 
   if (inPath) {
     return isHead ? "text-zinc-950 font-bold" : "text-emerald-300";
+  } else if (isHint) {
+    return "text-amber-400 font-bold drop-shadow-[0_0_8px_rgba(251,191,36,0.8)]";
   } else if (isCheckpoint) {
     return isStart ? "text-emerald-400 font-bold animate-pulse" : "text-zinc-400 font-semibold";
   }

@@ -32,6 +32,7 @@ export interface GameState {
   isFreezeActive: boolean;
   frozenPath: Position[] | null;
   xrayActiveUntil: number | null;
+  hintCells: Position[] | null;
 }
 
 // Storage Types

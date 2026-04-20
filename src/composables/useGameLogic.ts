@@ -25,6 +25,7 @@ export function useGameLogic() {
       isFreezeActive: false,
       frozenPath: null,
       xrayActiveUntil: null,
+      hintCells: null,
     };
   };
 
@@ -47,10 +48,10 @@ export function useGameLogic() {
     const targetCell = getCell(r, c);
     if (!targetCell) return;
 
-    // 若格子已在路径上，则视为回退操作
+    // 若格子已在路径上，则必须严格顺着原路逐格“倒带”，防止斜角走迷宫时误触导致大退回
     if (targetCell.isActive) {
       const idx = state.path.findIndex(p => p.r === r && p.c === c);
-      if (idx !== -1 && idx < state.path.length - 1) {
+      if (idx !== -1 && idx === state.path.length - 2) {
         revertTo(idx);
       }
       return;
@@ -100,35 +101,48 @@ export function useGameLogic() {
   };
 
   // ----- 道具系统 -----
-  const useHint = (): Position[] => {
+  let hintTimer: any = null;
+  const useHint = () => {
     const state = gameState.value;
-    if (!state || state.isWon) return [];
-    if (inventory.value.hint <= 0) return [];
+    if (!state || state.isWon) return;
+    if (inventory.value.hint <= 0) return;
 
     inventory.value.hint--;
-    const last = state.path[state.path.length - 1];
-    if (!last) return [];
-    const nextNum = currentNumber.value + 1;
-
-    const validNeighbors: Position[] = [];
-    const dirs: [number, number][] = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
-
-    for (const dir of dirs) {
-      const cell = getCell(last.r + dir[0], last.c + dir[1]);
-      if (cell && !cell.isActive) {
-        if (!cell.isPreset || cell.presetNumber === nextNum) {
-          validNeighbors.push({ r: cell.r, c: cell.c });
+    
+    // Find matching prefix with solution
+    let prefix = 0;
+    for (let i = 0; i < Math.min(state.path.length, solutionPath.value.length); i++) {
+        const sp = state.path[i]!;
+        const sol = solutionPath.value[i]!;
+        if (sp.r === sol.r && sp.c === sol.c) {
+           prefix++;
+        } else {
+           break;
         }
-      }
     }
-    return validNeighbors;
+    
+    // The exact right next step
+    const nextTrueCell = solutionPath.value[prefix];
+    if (nextTrueCell) {
+        state.hintCells = [{ r: nextTrueCell.r, c: nextTrueCell.c }];
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => {
+           if (gameState.value) gameState.value.hintCells = null;
+        }, 3000);
+    }
   };
 
+  let xrayTimer: any = null;
   const useXray = () => {
     if (!gameState.value || gameState.value.isWon) return;
     if (inventory.value.xray <= 0) return;
     inventory.value.xray--;
     gameState.value.xrayActiveUntil = Date.now() + 3000;
+    
+    if (xrayTimer) clearTimeout(xrayTimer);
+    xrayTimer = setTimeout(() => {
+       if (gameState.value) gameState.value.xrayActiveUntil = null;
+    }, 3000);
   };
 
   const useClear = () => {

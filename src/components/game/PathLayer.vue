@@ -4,13 +4,13 @@ import { useGameLogic } from '../../composables/useGameLogic';
 
 const { gameState, solutionPath } = useGameLogic();
 
-// 使用百分比坐标
+// 使用 0-100 面板的绝对数值坐标
 const getPointCoord = (r: number, c: number) => {
-  if (!gameState.value) return '0% 0%';
+  if (!gameState.value) return '0,0';
   const size = gameState.value.gridSize;
   const x = (c + 0.5) / size * 100;
   const y = (r + 0.5) / size * 100;
-  return `${x}% ${y}%`;
+  return `${x},${y}`;
 };
 
 const pathPoints = computed(() => {
@@ -26,19 +26,31 @@ const frozenPathPoints = computed(() => {
 });
 
 const solutionPathPoints = computed(() => {
-  if (!gameState.value || !gameState.value.xrayActiveUntil || Date.now() > gameState.value.xrayActiveUntil) return '';
+  if (!gameState.value || !gameState.value.xrayActiveUntil) return '';
   const pts = solutionPath.value.map(p => getPointCoord(p.r, p.c));
   return pts.join(', ');
+});
+
+const hintPathPoints = computed(() => {
+  const state = gameState.value;
+  if (!state || !state.hintCells || state.hintCells.length === 0 || state.path.length === 0) return '';
+  const last = state.path[state.path.length - 1];
+  if (!last) return '';
+  const nextTarget = state.hintCells[0];
+  if (!nextTarget) return '';
+  
+  return `${getPointCoord(last.r, last.c)}, ${getPointCoord(nextTarget.r, nextTarget.c)}`;
 });
 
 </script>
 
 <template>
-  <!-- 注意去除了 viewBox，采用百分比点坐标，这样 stroke-width 是以绝对像素计算 -->
   <svg 
     v-if="gameState"
     class="absolute inset-0 w-full h-full pointer-events-none z-10"
     style="filter: drop-shadow(0 0 4px rgba(52,211,153,0.5))"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
   >
     <!-- Solution Path (Xray) -->
     <polyline 
@@ -46,7 +58,8 @@ const solutionPathPoints = computed(() => {
       :points="solutionPathPoints"
       fill="none"
       stroke="rgba(167, 139, 250, 0.5)" 
-      stroke-width="6"
+      stroke-width="3"
+      vector-effect="non-scaling-stroke"
       stroke-linecap="round" 
       stroke-linejoin="round"
       stroke-dasharray="8 8"
@@ -58,10 +71,25 @@ const solutionPathPoints = computed(() => {
       :points="frozenPathPoints"
       fill="none"
       stroke="rgba(82, 82, 91, 0.8)" 
-      stroke-width="6"
+      stroke-width="3"
+      vector-effect="non-scaling-stroke"
       stroke-linecap="round" 
       stroke-linejoin="round"
       stroke-dasharray="6 4"
+    />
+
+    <!-- Hint Next Step Path -->
+    <polyline 
+      v-if="hintPathPoints"
+      :points="hintPathPoints"
+      fill="none"
+      stroke="rgba(251, 191, 36, 0.8)" 
+      stroke-width="3"
+      vector-effect="non-scaling-stroke"
+      stroke-linecap="round" 
+      stroke-linejoin="round"
+      stroke-dasharray="10 6"
+      class="animate-pulse"
     />
 
     <!-- Main Path -->
@@ -69,7 +97,8 @@ const solutionPathPoints = computed(() => {
       :points="pathPoints"
       fill="none"
       stroke="#34d399" 
-      stroke-width="8"
+      stroke-width="4"
+      vector-effect="non-scaling-stroke"
       stroke-linecap="round"
       stroke-linejoin="round"
       class="transition-all duration-150 ease-out"
