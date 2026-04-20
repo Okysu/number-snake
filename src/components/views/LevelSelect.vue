@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { inject, ref, onMounted } from 'vue';
+import { inject, ref, computed, onMounted } from 'vue';
 import type { Ref } from 'vue';
 import type { ViewState } from '../../App.vue';
 import { ChevronLeft, Star, Lock } from 'lucide-vue-next';
 import { useStorage } from '../../composables/useStorage';
+import { resolvePackLevelProfile } from '../../config/levelProfiles';
 import gsap from 'gsap';
 
 const currentView = inject('currentView') as Ref<ViewState>;
@@ -28,6 +29,12 @@ const packs = [
   { id: 'void', name: '虚空：极境', count: 15, difficulty: 'hard' as const },
 ];
 
+const DIFF_LABEL: Record<string, string> = {
+  easy: '入门',
+  normal: '进阶',
+  hard: '极限',
+};
+
 const container = ref<HTMLElement | null>(null);
 
 onMounted(() => {
@@ -43,6 +50,10 @@ onMounted(() => {
 const getLevelStatus = (packId: string, idx: number) => {
   const record = levelRecords.value[`${packId}-${idx}`];
   return record || { cleared: false, stars: 0, bestTime: 0 };
+};
+
+const getLevelProfile = (packId: string, idx: number) => {
+  return resolvePackLevelProfile(`${packId}-${idx}`);
 };
 
 const isLevelUnlocked = (packId: string, idx: number) => {
@@ -62,6 +73,34 @@ const isLevelUnlocked = (packId: string, idx: number) => {
   
   return false;
 };
+
+const getPackStats = (packId: string, count: number) => {
+  let cleared = 0;
+  let totalStars = 0;
+  for (let i = 1; i <= count; i++) {
+    const s = getLevelStatus(packId, i);
+    if (s.cleared) {
+      cleared++;
+      totalStars += s.stars;
+    }
+  }
+  return { cleared, totalStars, totalPossibleStars: count * 3 };
+};
+
+const findNextLevel = (packId: string, count: number) => {
+  for (let i = 1; i <= count; i++) {
+    if (isLevelUnlocked(packId, i) && !getLevelStatus(packId, i).cleared) return i;
+  }
+  return 0;
+};
+
+const isNextUnlocked = computed(() => {
+  for (const pack of packs) {
+    const next = findNextLevel(pack.id, pack.count);
+    if (next > 0) return `${pack.id}-${next}`;
+  }
+  return '';
+});
 
 </script>
 
@@ -95,10 +134,29 @@ const isLevelUnlocked = (packId: string, idx: number) => {
           <section v-for="pack in packs" :key="pack.id" class="flex flex-col gap-4">
             
             <div class="flex items-end justify-between border-b border-zinc-800/60 pb-3">
-              <h2 class="text-xl font-extrabold text-slate-100 tracking-wide">{{ pack.name }}</h2>
-              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400 uppercase tracking-widest border border-zinc-700/50 shadow-inner">
-                {{ pack.difficulty }}
-              </span>
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-100 tracking-wide">{{ pack.name }}</h2>
+                <div class="flex items-center gap-3 mt-1.5">
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 uppercase tracking-widest border border-zinc-700/50 shadow-inner">
+                    {{ DIFF_LABEL[pack.difficulty] ?? pack.difficulty }}
+                  </span>
+                  <span class="text-xs text-zinc-500">{{ getPackStats(pack.id, pack.count).cleared }} / {{ pack.count }} 已通关</span>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1">
+                <div class="flex items-center gap-0.5 text-amber-400">
+                  <Star :size="11" class="fill-amber-400" />
+                  <span class="text-xs font-bold">{{ getPackStats(pack.id, pack.count).totalStars }}</span>
+                  <span class="text-[10px] text-zinc-600">/{{ getPackStats(pack.id, pack.count).totalPossibleStars }}</span>
+                </div>
+                <div class="w-16 h-1 bg-zinc-800 rounded-full overflow-hidden">
+                  <div
+                    class="h-full rounded-full transition-all duration-500"
+                    :style="{ width: `${(getPackStats(pack.id, pack.count).cleared / pack.count) * 100}%` }"
+                    :class="getPackStats(pack.id, pack.count).cleared === pack.count ? 'bg-emerald-500' : 'bg-amber-500/70'"
+                  ></div>
+                </div>
+              </div>
             </div>
             
             <div class="grid grid-cols-4 sm:grid-cols-5 gap-3">
@@ -111,7 +169,7 @@ const isLevelUnlocked = (packId: string, idx: number) => {
                   getLevelStatus(pack.id, i).cleared 
                     ? 'border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)] active:scale-95' 
                     : isLevelUnlocked(pack.id, i)
-                      ? 'border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)] active:scale-95'
+                      ? `${isNextUnlocked === pack.id + '-' + i ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_25px_rgba(251,191,36,0.25)] animate-pulse' : 'border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]'} active:scale-95`
                       : 'border-zinc-800 bg-zinc-900/50 opacity-50 cursor-not-allowed'
                 ]"
               >
@@ -122,7 +180,14 @@ const isLevelUnlocked = (packId: string, idx: number) => {
                 >
                   {{ i }}
                 </span>
-                
+
+                <span
+                  v-if="isLevelUnlocked(pack.id, i) && getLevelProfile(pack.id, i)"
+                  class="text-[9px] font-semibold uppercase tracking-widest text-zinc-500"
+                >
+                  {{ getLevelProfile(pack.id, i)?.size }}x{{ getLevelProfile(pack.id, i)?.size }}
+                </span>
+                 
                 <div class="flex justify-center gap-[2px] w-full" v-if="getLevelStatus(pack.id, i).cleared">
                   <Star 
                     v-for="s in 3" :key="s" 
